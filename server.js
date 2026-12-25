@@ -52,6 +52,26 @@ app.get("/api/pnr/:number", (req, res) => {
     });
 });
 
+// RAILIO LIVE TRAIN STATUS API
+app.get("/api/live-status/:trainNumber", (req, res) => {
+
+    const trainNumber = req.params.trainNumber;
+
+    if (!/^[0-9]{5}$/.test(trainNumber)) {
+        return res.status(400).json({
+            status: "error",
+            message: "Please enter a valid 5-digit train number"
+        });
+    }
+
+    // Real railway data provider is not connected yet.
+    return res.status(503).json({
+        status: "provider_not_configured",
+        message: "Live railway data provider is not connected yet.",
+        trainNumber: trainNumber
+    });
+});
+
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`RAILIO Backend running on port ${PORT}`);
 });
