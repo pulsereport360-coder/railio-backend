@@ -28,14 +28,118 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// Train Search Demo API
-app.get("/api/trains", (req, res) => {
-    res.json({
-        status: "demo",
-        message: "Train search API is ready for integration.",
-        trains: []
-    });
+
+// Station Search API
+app.get("/api/stations/search", async (req, res) => {
+    const q = String(req.query.q || "").trim();
+
+    if (!q || q.length > 100) {
+        return res.status(400).json({
+            status: "error",
+            message: "Please enter a valid station name."
+        });
+    }
+
+    if (!RAILRADAR_API_KEY) {
+        return res.status(503).json({
+            status: "provider_not_configured"
+        });
+    }
+
+    try {
+        const apiUrl = new URL(
+            "https://api.railradar.in/v1/lookup/search/stations"
+        );
+        apiUrl.searchParams.set("q", q);
+        apiUrl.searchParams.set("limit", "10");
+        apiUrl.searchParams.set("lang", "bn");
+
+        const response = await fetch(apiUrl, {
+            headers: {
+                "Authorization": `Bearer ${RAILRADAR_API_KEY}`,
+                "Accept": "application/json"
+            },
+            signal: AbortSignal.timeout(20000)
+        });
+
+        const body = await response.text();
+
+        return res.status(response.status).json(
+            JSON.parse(body)
+        );
+    } catch (error) {
+        console.error("Station Search Error:", error.message);
+        return res.status(502).json({
+            status: "error",
+            message: "Station search failed."
+        });
+    }
 });
+
+// REAL TRAINS BETWEEN STATIONS API
+app.get("/api/trains", async (req, res) => {
+    const from = String(req.query.from || "").trim().toUpperCase();
+    const to = String(req.query.to || "").trim().toUpperCase();
+    const date = String(req.query.date || "").trim();
+
+    if (
+        !/^[A-Z0-9]{1,10}$/.test(from) ||
+        !/^[A-Z0-9]{1,10}$/.test(to) ||
+        from === to
+    ) {
+        return res.status(400).json({
+            status: "error",
+            message: "Please enter valid different station codes."
+        });
+    }
+
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return res.status(400).json({
+            status: "error",
+            message: "Date must be in YYYY-MM-DD format."
+        });
+    }
+
+    if (!RAILRADAR_API_KEY) {
+        return res.status(503).json({
+            status: "provider_not_configured"
+        });
+    }
+
+    try {
+        const apiUrl = new URL(
+            `https://api.railradar.in/v1/trains/between/${from}/${to}`
+        );
+
+        apiUrl.searchParams.set("live", "true");
+        apiUrl.searchParams.set("lang", "bn");
+
+        if (date) {
+            apiUrl.searchParams.set("date", date);
+        }
+
+        const response = await fetch(apiUrl, {
+            headers: {
+                "Authorization": `Bearer ${RAILRADAR_API_KEY}`,
+                "Accept": "application/json"
+            },
+            signal: AbortSignal.timeout(20000)
+        });
+
+        const body = await response.text();
+
+        return res.status(response.status).json(
+            JSON.parse(body)
+        );
+    } catch (error) {
+        console.error("Train Search Error:", error.message);
+        return res.status(502).json({
+            status: "error",
+            message: "Unable to search trains."
+        });
+    }
+});
+
 
 // PNR Validation API
 app.get("/api/pnr/:number", (req, res) => {
