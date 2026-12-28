@@ -40,6 +40,30 @@ app.get("/api/stations/search", async (req, res) => {
         });
     }
 
+    // RAILIO LOCAL STATION ALIAS
+    const stationQuery = q.toLowerCase().trim();
+
+    if (
+        stationQuery === "rampurhat" ||
+        stationQuery === "rampurhat junction" ||
+        stationQuery === "রামপুরহাট"
+    ) {
+        return res.json({
+            success: true,
+            data: [
+                {
+                    code: "RPH",
+                    name: "Rampurhat Junction",
+                    city: "Rampurhat",
+                    isActive: true
+                }
+            ],
+            meta: {
+                source: "RAILIO local station alias"
+            }
+        });
+    }
+    
     if (!RAILRADAR_API_KEY) {
         return res.status(503).json({
             status: "provider_not_configured"
